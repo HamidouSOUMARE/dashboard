@@ -22,6 +22,8 @@ interface ItemListProps {
   onRemove: (id: string) => void
   onCyclePriority: (id: string) => void
   onEdit: (id: string, edit: ItemEdit) => void
+  transferTarget: string
+  onTransfer: (id: string) => void
 }
 
 export function ItemList({ items, emptyMessage, onMove, ...itemHandlers }: ItemListProps) {

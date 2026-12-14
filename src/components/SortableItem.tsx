@@ -12,6 +12,9 @@ interface SortableItemProps {
   onRemove: (id: string) => void
   onCyclePriority: (id: string) => void
   onEdit: (id: string, edit: ItemEdit) => void
+  /** Nom de l'autre liste, par exemple « Achats ». */
+  transferTarget: string
+  onTransfer: (id: string) => void
 }
 
 function priceToInput(price: number | undefined): string {
@@ -26,6 +29,8 @@ export function SortableItem({
   onRemove,
   onCyclePriority,
   onEdit,
+  transferTarget,
+  onTransfer,
 }: SortableItemProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id })
@@ -163,6 +168,27 @@ export function SortableItem({
         aria-label={`Priorité ${PRIORITY_LABELS[item.priority]}, changer`}
       >
         {PRIORITY_LABELS[item.priority]}
+      </button>
+      <button
+        type="button"
+        className="item__transfer"
+        onClick={() => onTransfer(item.id)}
+        title={`Déplacer vers ${transferTarget}`}
+        aria-label={`Déplacer « ${item.title} » vers ${transferTarget}`}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3" />
+        </svg>
       </button>
       <button
         type="button"

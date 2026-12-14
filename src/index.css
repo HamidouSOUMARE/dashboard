@@ -423,7 +423,8 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.item__delete {
+.item__delete,
+.item__transfer {
   display: grid;
   place-items: center;
   width: var(--space-6);
@@ -433,6 +434,11 @@ select {
   background: transparent;
   color: var(--color-text-subtle);
   cursor: pointer;
+}
+
+.item__transfer:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-muted);
 }
 
 .item__delete:hover {

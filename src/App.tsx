@@ -13,6 +13,7 @@ import {
   remainingTotal,
   removeItem,
   toggleItem,
+  transferItem,
   type ListKind,
   type NewItemInput,
 } from './lib/items'
@@ -20,6 +21,8 @@ import {
 interface TabConfig {
   kind: ListKind
   label: string
+  /** Utilisé dans « Déplacer vers … ». */
+  destinationLabel: string
   placeholder: string
   emptyMessage: string
 }
@@ -28,12 +31,14 @@ const TABS: readonly TabConfig[] = [
   {
     kind: 'tasks',
     label: 'Tâches du jour',
+    destinationLabel: 'les tâches du jour',
     placeholder: 'Qu’as-tu à faire aujourd’hui ?',
     emptyMessage: 'Aucune tâche pour l’instant. Ajoute ta première tâche ci-dessus.',
   },
   {
     kind: 'shopping',
     label: 'Achats',
+    destinationLabel: 'les achats',
     placeholder: 'Que veux-tu acheter ?',
     emptyMessage: 'Ta liste d’achats est vide.',
   },
@@ -42,6 +47,7 @@ const TABS: readonly TabConfig[] = [
 export default function App() {
   const [activeKind, setActiveKind] = useState<ListKind>('tasks')
   const [today] = useState(() => formatToday(new Date()))
+  const [announcement, setAnnouncement] = useState('')
   const lists: Record<ListKind, ReturnType<typeof useStoredList>> = {
     tasks: useStoredList('tasks'),
     shopping: useStoredList('shopping'),
@@ -49,12 +55,23 @@ export default function App() {
   const active = lists[activeKind]
   const tab = TABS.find((t) => t.kind === activeKind) ?? TABS[0]
   const isShopping = activeKind === 'shopping'
+  const otherKind: ListKind = isShopping ? 'tasks' : 'shopping'
+  const otherTab = TABS.find((t) => t.kind === otherKind) ?? TABS[0]
   const remaining = active.items.filter((item) => !item.done).length
   const doneCount = active.items.length - remaining
 
   const handleAdd = (input: NewItemInput) => {
     const item = createItem(input, crypto.randomUUID(), Date.now())
     if (item) active.update((items) => insertByPriority(items, item))
+  }
+
+  const handleTransfer = (id: string) => {
+    const target = lists[otherKind]
+    const result = transferItem(active.items, target.items, id)
+    if (!result) return
+    active.update(() => result.source)
+    target.update(() => result.target)
+    setAnnouncement(`« ${result.item.title} » déplacé vers ${otherTab.destinationLabel}.`)
   }
 
   const handleTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -137,12 +154,17 @@ export default function App() {
           onRemove={(id) => active.update((items) => removeItem(items, id))}
           onCyclePriority={(id) => active.update((items) => cyclePriority(items, id))}
           onEdit={(id, edit) => active.update((items) => editItem(items, id, edit))}
+          transferTarget={otherTab.destinationLabel}
+          onTransfer={handleTransfer}
         />
 
         {active.items.length > 1 && (
           <p className="hint">Glisse la poignée ⠿ pour réordonner. Au clavier : Espace puis ↑ ↓.</p>
         )}
       </section>
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {announcement}
+      </p>
     </main>
   )
 }
