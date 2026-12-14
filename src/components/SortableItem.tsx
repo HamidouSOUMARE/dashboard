@@ -1,21 +1,81 @@
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { PRIORITY_LABELS, type Item } from '../lib/items'
+import { PRIORITY_LABELS, parsePriceInput, type Item, type ItemEdit } from '../lib/items'
 import { formatPrice } from '../lib/format'
 
 interface SortableItemProps {
   item: Item
   rank: number
+  withPrice: boolean
   onToggle: (id: string) => void
   onRemove: (id: string) => void
   onCyclePriority: (id: string) => void
+  onEdit: (id: string, edit: ItemEdit) => void
 }
 
-export function SortableItem({ item, rank, onToggle, onRemove, onCyclePriority }: SortableItemProps) {
+function priceToInput(price: number | undefined): string {
+  return price === undefined ? '' : String(price).replace('.', ',')
+}
+
+export function SortableItem({
+  item,
+  rank,
+  withPrice,
+  onToggle,
+  onRemove,
+  onCyclePriority,
+  onEdit,
+}: SortableItemProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id })
 
-  const className = ['item', item.done && 'item--done', isDragging && 'item--dragging']
+  const [editing, setEditing] = useState(false)
+  const [draftTitle, setDraftTitle] = useState(item.title)
+  const [draftPrice, setDraftPrice] = useState(priceToInput(item.price))
+  const titleButton = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
+
+  // Après une validation au clavier, rend le focus au texte pour ne pas perdre sa place.
+  useEffect(() => {
+    if (!editing && restoreFocus.current) {
+      restoreFocus.current = false
+      titleButton.current?.focus()
+    }
+  }, [editing])
+
+  const startEditing = () => {
+    setDraftTitle(item.title)
+    setDraftPrice(priceToInput(item.price))
+    setEditing(true)
+  }
+
+  const commit = () => {
+    if (draftTitle.trim() !== '') {
+      onEdit(item.id, { title: draftTitle, price: withPrice ? parsePriceInput(draftPrice) : item.price })
+    }
+    setEditing(false)
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    restoreFocus.current = true
+    commit()
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    restoreFocus.current = true
+    setEditing(false)
+  }
+
+  // Enregistre quand le focus quitte complètement le formulaire (clic ailleurs).
+  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (editing && !event.currentTarget.contains(event.relatedTarget)) commit()
+  }
+
+  const className = ['item', item.done && 'item--done', isDragging && 'item--dragging', editing && 'item--editing']
     .filter(Boolean)
     .join(' ')
 
@@ -52,8 +112,49 @@ export function SortableItem({ item, rank, onToggle, onRemove, onCyclePriority }
         onChange={() => onToggle(item.id)}
         aria-label={`Marquer « ${item.title} » comme ${item.done ? 'non fait' : 'fait'}`}
       />
-      <span className="item__title">{item.title}</span>
-      {item.price !== undefined && <span className="item__price">{formatPrice(item.price)}</span>}
+
+      {editing ? (
+        <form className="item__edit" onSubmit={handleSubmit} onKeyDown={handleKeyDown} onBlur={handleBlur}>
+          <input
+            className="field item__edit-title"
+            value={draftTitle}
+            onChange={(event) => setDraftTitle(event.target.value)}
+            aria-label="Modifier l’intitulé"
+            maxLength={200}
+            autoComplete="off"
+            autoFocus
+          />
+          {withPrice && (
+            <input
+              className="field item__edit-price"
+              value={draftPrice}
+              onChange={(event) => setDraftPrice(event.target.value)}
+              aria-label="Modifier le prix en euros"
+              placeholder="Prix €"
+              inputMode="decimal"
+            />
+          )}
+          {/* Permet de valider avec Entrée depuis n'importe quel champ. */}
+          <button type="submit" className="visually-hidden" tabIndex={-1}>
+            Enregistrer
+          </button>
+        </form>
+      ) : (
+        <>
+          <button
+            ref={titleButton}
+            type="button"
+            className="item__title"
+            onClick={startEditing}
+            title="Cliquer pour modifier"
+          >
+            <span className="visually-hidden">Modifier : </span>
+            {item.title}
+          </button>
+          {item.price !== undefined && <span className="item__price">{formatPrice(item.price)}</span>}
+        </>
+      )}
+
       <button
         type="button"
         className={`prio prio--${item.priority}`}

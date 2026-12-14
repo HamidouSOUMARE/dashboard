@@ -377,7 +377,44 @@ select {
 .item__title {
   flex: 1;
   min-width: 0;
+  min-height: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
   overflow-wrap: anywhere;
+  cursor: text;
+  transition: background var(--duration-fast) var(--ease);
+}
+
+.item__title:hover {
+  background: var(--color-surface-muted);
+}
+
+.item--editing {
+  border-color: var(--color-accent);
+}
+
+.item__edit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.item__edit .field {
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+}
+
+.item__edit-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.item__edit-price {
+  width: 88px;
 }
 
 .item__price {

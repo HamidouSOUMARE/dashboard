@@ -10,16 +10,18 @@ import {
 } from '@dnd-kit/core'
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import type { Item } from '../lib/items'
+import type { Item, ItemEdit } from '../lib/items'
 import { SortableItem } from './SortableItem'
 
 interface ItemListProps {
   items: Item[]
   emptyMessage: string
+  withPrice: boolean
   onMove: (activeId: string, overId: string) => void
   onToggle: (id: string) => void
   onRemove: (id: string) => void
   onCyclePriority: (id: string) => void
+  onEdit: (id: string, edit: ItemEdit) => void
 }
 
 export function ItemList({ items, emptyMessage, onMove, ...itemHandlers }: ItemListProps) {

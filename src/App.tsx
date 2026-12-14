@@ -7,6 +7,7 @@ import {
   clearDone,
   createItem,
   cyclePriority,
+  editItem,
   insertByPriority,
   moveItem,
   remainingTotal,
@@ -130,10 +131,12 @@ export default function App() {
         <ItemList
           items={active.items}
           emptyMessage={tab.emptyMessage}
+          withPrice={isShopping}
           onMove={(activeId, overId) => active.update((items) => moveItem(items, activeId, overId))}
           onToggle={(id) => active.update((items) => toggleItem(items, id))}
           onRemove={(id) => active.update((items) => removeItem(items, id))}
           onCyclePriority={(id) => active.update((items) => cyclePriority(items, id))}
+          onEdit={(id, edit) => active.update((items) => editItem(items, id, edit))}
         />
 
         {active.items.length > 1 && (
