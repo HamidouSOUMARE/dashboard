@@ -3,9 +3,11 @@ import {
   clearDone,
   createItem,
   cyclePriority,
+  editItem,
   insertByPriority,
   moveItem,
   parseItems,
+  parsePriceInput,
   remainingTotal,
   removeItem,
   toggleItem,
@@ -85,5 +87,38 @@ describe('parseItems', () => {
       { id: 'a', title: 'ok', done: false, priority: 'medium', price: undefined, createdAt: 0 },
     ])
     expect(parseItems('not an array')).toEqual([])
+  })
+})
+
+describe('editItem', () => {
+  const list = [make('a', 'high', { price: 4 }), make('b')]
+
+  it('updates the title and price of the matching item only', () => {
+    const edited = editItem(list, 'a', { title: '  Lait  ', price: 1.239 })
+    expect(edited[0]).toMatchObject({ id: 'a', title: 'Lait', price: 1.24, priority: 'high' })
+    expect(edited[1]).toBe(list[1])
+  })
+
+  it('removes the price when it is cleared', () => {
+    expect(editItem(list, 'a', { title: 'a' })[0].price).toBeUndefined()
+  })
+
+  it('ignores an empty title', () => {
+    expect(editItem(list, 'a', { title: '   ', price: 9 })).toEqual(list)
+  })
+})
+
+describe('parsePriceInput', () => {
+  it('accepts comma and dot decimals', () => {
+    expect(parsePriceInput('12,50')).toBe(12.5)
+    expect(parsePriceInput(' 3.4 ')).toBe(3.4)
+    expect(parsePriceInput('7')).toBe(7)
+  })
+
+  it('rejects empty or invalid input', () => {
+    expect(parsePriceInput('')).toBeUndefined()
+    expect(parsePriceInput('abc')).toBeUndefined()
+    expect(parsePriceInput('-3')).toBeUndefined()
+    expect(parsePriceInput('1,2,3')).toBeUndefined()
   })
 })

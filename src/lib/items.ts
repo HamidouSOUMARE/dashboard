@@ -28,15 +28,38 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 
 const MAX_TITLE_LENGTH = 200
 
+export interface ItemEdit {
+  title: string
+  price?: number
+}
+
+function normalizeTitle(title: string): string {
+  return title.trim().slice(0, MAX_TITLE_LENGTH)
+}
+
+function normalizePrice(price: number | undefined): number | undefined {
+  return price !== undefined && Number.isFinite(price) && price >= 0 ? Math.round(price * 100) / 100 : undefined
+}
+
+/** Convertit une saisie utilisateur (« 12,50 », « 3.4 ») en prix, ou undefined si vide ou invalide. */
+export function parsePriceInput(value: string): number | undefined {
+  const trimmed = value.trim().replace(',', '.')
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(trimmed)) return undefined
+  return normalizePrice(Number.parseFloat(trimmed))
+}
+
 /** Crée un élément validé, ou renvoie null si l'entrée est invalide. */
 export function createItem(input: NewItemInput, id: string, now: number): Item | null {
-  const title = input.title.trim().slice(0, MAX_TITLE_LENGTH)
+  const title = normalizeTitle(input.title)
   if (title.length === 0) return null
-  const price =
-    input.price !== undefined && Number.isFinite(input.price) && input.price >= 0
-      ? Math.round(input.price * 100) / 100
-      : undefined
-  return { id, title, done: false, priority: input.priority, price, createdAt: now }
+  return { id, title, done: false, priority: input.priority, price: normalizePrice(input.price), createdAt: now }
+}
+
+/** Modifie le titre et le prix d'un élément. Un titre vide laisse l'élément inchangé. */
+export function editItem(items: readonly Item[], id: string, edit: ItemEdit): Item[] {
+  const title = normalizeTitle(edit.title)
+  if (title.length === 0) return [...items]
+  return items.map((item) => (item.id === id ? { ...item, title, price: normalizePrice(edit.price) } : item))
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { PRIORITIES, PRIORITY_LABELS, type NewItemInput, type Priority } from '../lib/items'
+import { PRIORITIES, PRIORITY_LABELS, parsePriceInput, type NewItemInput, type Priority } from '../lib/items'
 
 interface ItemFormProps {
   withPrice: boolean
@@ -15,12 +15,7 @@ export function ItemForm({ withPrice, placeholder, onAdd }: ItemFormProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (title.trim() === '') return
-    const parsedPrice = Number.parseFloat(price.replace(',', '.'))
-    onAdd({
-      title,
-      priority,
-      price: withPrice && price.trim() !== '' && Number.isFinite(parsedPrice) ? parsedPrice : undefined,
-    })
+    onAdd({ title, priority, price: withPrice ? parsePriceInput(price) : undefined })
     setTitle('')
     setPrice('')
   }
