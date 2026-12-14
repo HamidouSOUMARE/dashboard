@@ -11,6 +11,7 @@ import {
   remainingTotal,
   removeItem,
   toggleItem,
+  transferItem,
   type Item,
 } from './items'
 
@@ -120,5 +121,20 @@ describe('parsePriceInput', () => {
     expect(parsePriceInput('abc')).toBeUndefined()
     expect(parsePriceInput('-3')).toBeUndefined()
     expect(parsePriceInput('1,2,3')).toBeUndefined()
+  })
+})
+
+describe('transferItem', () => {
+  it('moves the item to the target list according to its priority', () => {
+    const tasks = [make('t1', 'high', { price: 12, done: true }), make('t2')]
+    const shopping = [make('s1', 'high'), make('s2', 'low')]
+    const result = transferItem(tasks, shopping, 't1')
+    expect(result?.source.map((i) => i.id)).toEqual(['t2'])
+    expect(result?.target.map((i) => i.id)).toEqual(['s1', 't1', 's2'])
+    expect(result?.item).toMatchObject({ price: 12, done: true, priority: 'high' })
+  })
+
+  it('returns null for an unknown id', () => {
+    expect(transferItem([make('a')], [], 'zzz')).toBeNull()
   })
 })

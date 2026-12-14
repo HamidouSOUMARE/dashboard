@@ -92,6 +92,22 @@ export function removeItem(items: readonly Item[], id: string): Item[] {
   return items.filter((item) => item.id !== id)
 }
 
+export interface TransferResult {
+  source: Item[]
+  target: Item[]
+  item: Item
+}
+
+/**
+ * Déplace un élément d'une liste vers une autre (tâche ↔ achat). Il est rangé
+ * selon sa priorité dans la liste cible. Renvoie null si l'élément est introuvable.
+ */
+export function transferItem(source: readonly Item[], target: readonly Item[], id: string): TransferResult | null {
+  const item = source.find((entry) => entry.id === id)
+  if (!item) return null
+  return { source: removeItem(source, id), target: insertByPriority(target, item), item }
+}
+
 export function cyclePriority(items: readonly Item[], id: string): Item[] {
   return items.map((item) => {
     if (item.id !== id) return item
