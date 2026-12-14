@@ -1,0 +1,145 @@
+import { useState, type KeyboardEvent } from 'react'
+import { ItemForm } from './components/ItemForm'
+import { ItemList } from './components/ItemList'
+import { useStoredList } from './hooks/useStoredList'
+import { formatPrice, formatToday } from './lib/format'
+import {
+  clearDone,
+  createItem,
+  cyclePriority,
+  insertByPriority,
+  moveItem,
+  remainingTotal,
+  removeItem,
+  toggleItem,
+  type ListKind,
+  type NewItemInput,
+} from './lib/items'
+
+interface TabConfig {
+  kind: ListKind
+  label: string
+  placeholder: string
+  emptyMessage: string
+}
+
+const TABS: readonly TabConfig[] = [
+  {
+    kind: 'tasks',
+    label: 'Tâches du jour',
+    placeholder: 'Qu’as-tu à faire aujourd’hui ?',
+    emptyMessage: 'Aucune tâche pour l’instant. Ajoute ta première tâche ci-dessus.',
+  },
+  {
+    kind: 'shopping',
+    label: 'Achats',
+    placeholder: 'Que veux-tu acheter ?',
+    emptyMessage: 'Ta liste d’achats est vide.',
+  },
+]
+
+export default function App() {
+  const [activeKind, setActiveKind] = useState<ListKind>('tasks')
+  const [today] = useState(() => formatToday(new Date()))
+  const lists: Record<ListKind, ReturnType<typeof useStoredList>> = {
+    tasks: useStoredList('tasks'),
+    shopping: useStoredList('shopping'),
+  }
+  const active = lists[activeKind]
+  const tab = TABS.find((t) => t.kind === activeKind) ?? TABS[0]
+  const isShopping = activeKind === 'shopping'
+  const remaining = active.items.filter((item) => !item.done).length
+  const doneCount = active.items.length - remaining
+
+  const handleAdd = (input: NewItemInput) => {
+    const item = createItem(input, crypto.randomUUID(), Date.now())
+    if (item) active.update((items) => insertByPriority(items, item))
+  }
+
+  const handleTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const index = TABS.findIndex((t) => t.kind === activeKind)
+    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
+    setActiveKind(next.kind)
+    document.getElementById(`tab-${next.kind}`)?.focus()
+  }
+
+  return (
+    <main className="app">
+      <header className="app__header">
+        <p className="app__date">{today}</p>
+        <h1>Ma journée</h1>
+      </header>
+
+      <div className="tabs" role="tablist" aria-label="Listes" onKeyDown={handleTabKey}>
+        {TABS.map((t) => {
+          const selected = t.kind === activeKind
+          const count = lists[t.kind].items.filter((item) => !item.done).length
+          return (
+            <button
+              key={t.kind}
+              id={`tab-${t.kind}`}
+              type="button"
+              role="tab"
+              className="tabs__tab"
+              aria-selected={selected}
+              aria-controls="panel"
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveKind(t.kind)}
+            >
+              {t.label}
+              <span className="tabs__count" aria-label={`${count} restant${count > 1 ? 's' : ''}`}>
+                {count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <section id="panel" role="tabpanel" aria-labelledby={`tab-${activeKind}`} className="panel">
+        <ItemForm key={activeKind} withPrice={isShopping} placeholder={tab.placeholder} onAdd={handleAdd} />
+
+        {active.saveError && (
+          <p className="alert" role="alert">
+            Impossible d’enregistrer tes modifications dans ce navigateur (stockage plein ou désactivé).
+          </p>
+        )}
+
+        {active.items.length > 0 && (
+          <div className="list-toolbar">
+            <span aria-live="polite">
+              <strong>{remaining}</strong> restant{remaining > 1 ? 's' : ''}
+              {isShopping && (
+                <>
+                  {' · '}
+                  <strong>{formatPrice(remainingTotal(active.items))}</strong> à prévoir
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              className="button button--ghost"
+              disabled={doneCount === 0}
+              onClick={() => active.update(clearDone)}
+            >
+              Retirer les terminés
+            </button>
+          </div>
+        )}
+
+        <ItemList
+          items={active.items}
+          emptyMessage={tab.emptyMessage}
+          onMove={(activeId, overId) => active.update((items) => moveItem(items, activeId, overId))}
+          onToggle={(id) => active.update((items) => toggleItem(items, id))}
+          onRemove={(id) => active.update((items) => removeItem(items, id))}
+          onCyclePriority={(id) => active.update((items) => cyclePriority(items, id))}
+        />
+
+        {active.items.length > 1 && (
+          <p className="hint">Glisse la poignée ⠿ pour réordonner. Au clavier : Espace puis ↑ ↓.</p>
+        )}
+      </section>
+    </main>
+  )
+}
