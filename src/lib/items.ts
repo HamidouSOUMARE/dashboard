@@ -10,6 +10,8 @@ export interface Item {
   /** Prix estimé en euros, utilisé seulement pour les achats. */
   price?: number
   createdAt: number
+  /** Date à laquelle la tâche a été faite, renseignée dans l'historique. */
+  completedAt?: number
 }
 
 export interface NewItemInput {
@@ -148,6 +150,7 @@ export function parseItems(raw: unknown): Item[] {
         priority: isPriority(e.priority) ? e.priority : 'medium',
         price: typeof e.price === 'number' && Number.isFinite(e.price) && e.price >= 0 ? e.price : undefined,
         createdAt: typeof e.createdAt === 'number' ? e.createdAt : 0,
+        completedAt: typeof e.completedAt === 'number' ? e.completedAt : undefined,
       },
     ]
   })
